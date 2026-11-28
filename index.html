@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BAROD — Red Team Operator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&family=JetBrains+Mono:wght@300;400;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#020010;--surface:rgba(10,6,30,.72);--glass:rgba(255,255,255,.035);--glass2:rgba(255,255,255,.07);
+  --red:#ff2d55;--red-g:rgba(255,45,85,.13);--cyan:#00e5ff;--cyan-g:rgba(0,229,255,.1);
+  --purple:#bf5af2;--purple-g:rgba(191,90,242,.1);--gold:#ffd60a;--green:#00ff88;
+  --txt:#f0eef6;--txt2:#9d99b0;--txt3:#5a5672;
+  --mono:'JetBrains Mono',monospace;--sans:'Inter',sans-serif;--display:'Orbitron',sans-serif;
+  --term-bg:rgba(5,2,18,.92);--term-border:rgba(255,45,85,.15);
+  --glow-red:0 0 20px rgba(255,45,85,.3),0 0 60px rgba(255,45,85,.1);
+  --glow-cyan:0 0 20px rgba(0,229,255,.3),0 0 60px rgba(0,229,255,.1);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--txt);font-family:var(--sans);overflow-x:hidden;line-height:1.7}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--red);border-radius:4px}
+::selection{background:rgba(255,45,85,.3);color:#fff}
+
+/* ═══ PRELOADER ═══ */
+#preloader{position:fixed;inset:0;z-index:9999;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .6s,visibility .6s}
+#preloader.done{opacity:0;visibility:hidden;pointer-events:none}
+.pre-logo{font-family:var(--display);font-size:clamp(2rem,6vw,3.5rem);font-weight:900;letter-spacing:8px;color:var(--red);text-shadow:var(--glow-red);margin-bottom:2rem;animation:preGlitch 3s infinite}
+@keyframes preGlitch{0%,90%,100%{text-shadow:var(--glow-red)}92%{text-shadow:-3px 0 var(--cyan),3px 0 var(--purple)}94%{text-shadow:2px 0 var(--red),-2px 0 var(--cyan)}96%{text-shadow:var(--glow-red)}98%{text-shadow:-1px 0 var(--purple),1px 0 var(--red)}}
+.pre-bar{width:280px;height:3px;background:rgba(255,255,255,.06);border-radius:3px;overflow:hidden;position:relative}
+.pre-fill{height:100%;width:0;background:linear-gradient(90deg,var(--red),var(--cyan));border-radius:3px;transition:width .1s}
+.pre-text{font-family:var(--mono);font-size:.7rem;color:var(--txt3);margin-top:1rem;letter-spacing:2px}
+
+/* ═══ CANVASES ═══ */
+#particles{position:fixed;inset:0;z-index:0;pointer-events:none}
+#matrixRain{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.04}
+.aurora{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.aurora-blob{position:absolute;border-radius:50%;filter:blur(130px);opacity:.06;animation:auroraMove 25s ease-in-out infinite alternate}
+.ab1{width:700px;height:700px;background:var(--red);top:-15%;left:-15%}
+.ab2{width:550px;height:550px;background:var(--purple);top:25%;right:-12%;animation-delay:-7s}
+.ab3{width:800px;height:800px;background:var(--cyan);bottom:-20%;left:25%;animation-delay:-14s}
+.ab4{width:400px;height:400px;background:var(--gold);top:60%;left:60%;animation-delay:-3s;opacity:.03}
+@keyframes auroraMove{0%{transform:translate(0,0) scale(1) rotate(0deg)}25%{transform:translate(80px,-50px) scale(1.15) rotate(5deg)}50%{transform:translate(-40px,70px) scale(.9) rotate(-3deg)}75%{transform:translate(50px,30px) scale(1.1) rotate(2deg)}100%{transform:translate(-30px,-40px) scale(1) rotate(0deg)}}
+
+/* ═══ CYBER GRID ═══ */
+.cyber-grid{position:fixed;inset:0;z-index:0;pointer-events:none;background:linear-gradient(rgba(255,45,85,.015) 1px,transparent 1px),linear-gradient(90deg,rgba(255,45,85,.015) 1px,transparent 1px);background-size:60px 60px;animation:gridShift 20s linear infinite}
+@keyframes gridShift{0%{background-position:0 0}100%{background-position:60px 60px}}
+
+/* ═══ SCANLINES ═══ */
+.scanline{position:fixed;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,rgba(255,45,85,.5),transparent);opacity:.08;z-index:998;pointer-events:none;animation:scanMove 6s linear infinite}
+@keyframes scanMove{0%{top:-3px}100%{top:100vh}}
+.crt-overlay{position:fixed;inset:0;z-index:997;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.03) 0px,rgba(0,0,0,.03) 1px,transparent 1px,transparent 3px)}
+
+/* ═══ NAV ═══ */
+nav{position:fixed;top:0;left:0;right:0;z-index:1000;padding:1rem 5%;display:flex;align-items:center;justify-content:space-between;background:rgba(2,0,16,.4);backdrop-filter:blur(30px) saturate(1.4);border-bottom:1px solid rgba(255,255,255,.04);transition:.3s}
+nav.scrolled{padding:.65rem 5%;background:rgba(2,0,16,.95);border-bottom-color:rgba(255,45,85,.12)}
+.logo{font-family:var(--display);font-size:1rem;font-weight:900;color:var(--red);text-decoration:none;letter-spacing:5px;text-transform:uppercase;text-shadow:0 0 15px rgba(255,45,85,.4)}
+.logo .dot{color:var(--cyan)}
+.nav-links{display:flex;gap:2.2rem;list-style:none}
+.nav-links a{color:var(--txt3);text-decoration:none;font-family:var(--mono);font-size:.65rem;font-weight:600;letter-spacing:3px;text-transform:uppercase;transition:.3s;position:relative;padding:.4rem 0}
+.nav-links a::before{content:'[';opacity:0;color:var(--red);transition:.3s;margin-right:2px}
+.nav-links a::after{content:']';opacity:0;color:var(--red);transition:.3s;margin-left:2px}
+.nav-links a:hover{color:var(--red)}.nav-links a:hover::before,.nav-links a:hover::after{opacity:1}
+.nav-btn{display:none;flex-direction:column;gap:5px;cursor:pointer;background:none;border:none;padding:4px;z-index:1001}
+.nav-btn span{display:block;width:22px;height:2px;background:var(--red);border-radius:2px;transition:.35s}
+.nav-btn.open span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.nav-btn.open span:nth-child(2){opacity:0}
+.nav-btn.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+
+/* ═══ HERO ═══ */
+#hero{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:8rem 5% 4rem;overflow:hidden}
+.hero-tag{display:inline-flex;align-items:center;gap:.6rem;background:var(--red-g);border:1px solid rgba(255,45,85,.25);padding:.4rem 1.4rem;border-radius:100px;font-family:var(--mono);font-size:.65rem;color:var(--red);letter-spacing:4px;text-transform:uppercase;margin-bottom:2rem;animation:fadeUp .8s .3s both;backdrop-filter:blur(10px)}
+.pulse-dot{width:8px;height:8px;border-radius:50%;background:var(--red);animation:pulseDot 2s infinite;box-shadow:0 0 12px var(--red)}
+@keyframes pulseDot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.6)}}
+
+.hero-name{font-size:clamp(3.2rem,9vw,8rem);font-weight:900;line-height:.9;letter-spacing:-4px;margin-bottom:1.2rem;animation:fadeUp .8s .5s both;position:relative}
+.hero-name .first{display:block;font-family:var(--sans);background:linear-gradient(135deg,#fff 30%,var(--txt2) 90%);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hero-name .last{display:block;font-family:var(--display);background:linear-gradient(135deg,var(--red) 0%,var(--purple) 50%,var(--cyan) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 50px rgba(255,45,85,.35));animation:glitchName 8s infinite;background-size:200% 100%;letter-spacing:2px}
+@keyframes glitchName{0%,88%,100%{background-position:0% 50%;filter:drop-shadow(0 0 50px rgba(255,45,85,.35))}90%{background-position:100% 50%;filter:drop-shadow(-3px 0 rgba(0,229,255,.5)) drop-shadow(3px 0 rgba(191,90,242,.5))}92%{background-position:50% 50%;filter:drop-shadow(0 0 50px rgba(255,45,85,.35))}94%{background-position:0% 50%;filter:drop-shadow(2px 0 rgba(255,45,85,.6)) drop-shadow(-2px 0 rgba(0,229,255,.4))}96%{background-position:0% 50%;filter:drop-shadow(0 0 50px rgba(255,45,85,.35))}}
+.hero-sub{font-family:var(--mono);font-size:clamp(.8rem,1.6vw,1rem);color:var(--txt2);margin-bottom:1rem;animation:fadeUp .8s .65s both}
+.hero-sub .gt{color:var(--red);margin-right:.4rem}
+.hero-typing{font-family:var(--mono);font-size:clamp(.75rem,1.5vw,.95rem);color:var(--txt3);margin-bottom:2.5rem;min-height:1.4em;animation:fadeUp .8s .8s both}
+.hero-typing .typed{color:var(--cyan)}.hero-typing .caret{display:inline-block;width:2px;height:1em;background:var(--red);vertical-align:text-bottom;margin-left:2px;animation:blink 1s step-end infinite}
+@keyframes blink{50%{opacity:0}}
+
+.hero-actions{display:flex;gap:.8rem;margin-bottom:2rem;animation:fadeUp .8s .95s both;flex-wrap:wrap;justify-content:center}
+.hero-btn{display:inline-flex;align-items:center;gap:.5rem;padding:.7rem 1.6rem;border-radius:12px;font-family:var(--mono);font-size:.72rem;font-weight:600;text-decoration:none;letter-spacing:1px;transition:.35s;position:relative;overflow:hidden}
+.hero-btn::before{content:'';position:absolute;inset:0;opacity:0;transition:.35s}
+.btn-primary{background:linear-gradient(135deg,var(--red),rgba(255,45,85,.7));color:#fff;border:1px solid var(--red);box-shadow:var(--glow-red)}
+.btn-primary:hover{transform:translateY(-3px) scale(1.03);box-shadow:0 0 30px rgba(255,45,85,.5),0 0 80px rgba(255,45,85,.2)}
+.btn-ghost{background:var(--glass);color:var(--txt2);border:1px solid rgba(255,255,255,.08);backdrop-filter:blur(10px)}
+.btn-ghost:hover{border-color:var(--cyan);color:var(--cyan);transform:translateY(-3px);box-shadow:var(--glow-cyan)}
+
+.hero-socials{display:flex;gap:.5rem;animation:fadeUp .8s 1.1s both}
+.hero-soc{width:42px;height:42px;border-radius:12px;border:1px solid rgba(255,255,255,.06);background:var(--glass);display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--txt3);transition:.35s;backdrop-filter:blur(8px)}
+.hero-soc:hover{border-color:var(--sc,var(--red));color:var(--sc,var(--red));transform:translateY(-4px) scale(1.1);box-shadow:0 10px 30px rgba(0,0,0,.4)}
+
+.float-badges{position:absolute;inset:0;pointer-events:none;z-index:0}
+.fbadge{position:absolute;font-family:var(--mono);font-size:.6rem;font-weight:700;padding:.3rem .7rem;border-radius:6px;border:1px solid;animation:floatB 8s ease-in-out infinite;opacity:.2;backdrop-filter:blur(4px)}
+.fb1{top:16%;left:7%;color:var(--red);border-color:rgba(255,45,85,.15);background:rgba(255,45,85,.04)}
+.fb2{top:22%;right:10%;color:var(--cyan);border-color:rgba(0,229,255,.15);background:rgba(0,229,255,.04);animation-delay:1.2s}
+.fb3{bottom:28%;left:10%;color:var(--purple);border-color:rgba(191,90,242,.15);background:rgba(191,90,242,.04);animation-delay:2.4s}
+.fb4{top:38%;left:3%;color:var(--gold);border-color:rgba(255,214,10,.15);background:rgba(255,214,10,.04);animation-delay:1.8s}
+.fb5{bottom:20%;right:7%;color:var(--red);border-color:rgba(255,45,85,.15);background:rgba(255,45,85,.04);animation-delay:.6s}
+.fb6{top:12%;right:4%;color:var(--purple);border-color:rgba(191,90,242,.15);background:rgba(191,90,242,.04);animation-delay:3s}
+.fb7{bottom:33%;right:14%;color:var(--cyan);border-color:rgba(0,229,255,.15);background:rgba(0,229,255,.04);animation-delay:3.6s}
+@keyframes floatB{0%,100%{transform:translateY(0) rotate(0deg)}25%{transform:translateY(-12px) rotate(1.5deg)}50%{transform:translateY(4px) rotate(-1deg)}75%{transform:translateY(-6px) rotate(.5deg)}}
+
+.scroll-ind{position:absolute;bottom:2rem;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.5rem;animation:scrollBounce 3s infinite;cursor:pointer;opacity:.25;transition:.3s}
+.scroll-ind:hover{opacity:.6}
+.scroll-ind span{font-family:var(--mono);font-size:.55rem;letter-spacing:3px;text-transform:uppercase;color:var(--txt3)}
+@keyframes scrollBounce{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(10px)}}
+
+/* ═══ SECTIONS ═══ */
+section{position:relative;z-index:1;padding:7rem 5%}
+.sec-label{font-family:var(--mono);font-size:.62rem;letter-spacing:5px;text-transform:uppercase;color:var(--red);margin-bottom:.5rem;display:flex;align-items:center;gap:.7rem}
+.sec-label::before{content:'//';color:var(--txt3)}
+.sec-title{font-size:clamp(1.8rem,4.5vw,3rem);font-weight:800;letter-spacing:-1.5px;margin-bottom:3.5rem;position:relative;display:inline-block}
+.sec-title::after{content:'';position:absolute;bottom:-8px;left:0;width:60px;height:3px;background:linear-gradient(90deg,var(--red),var(--purple));border-radius:3px}
+
+/* ═══ TERMINAL WINDOW ═══ */
+.term{background:var(--term-bg);border:1px solid var(--term-border);border-radius:14px;overflow:hidden;box-shadow:0 40px 100px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.02),inset 0 1px 0 rgba(255,255,255,.03);position:relative;backdrop-filter:blur(20px);transition:.4s}
+.term:hover{border-color:rgba(255,45,85,.25);box-shadow:0 40px 100px rgba(0,0,0,.55),0 0 40px rgba(255,45,85,.05)}
+.term::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent 10%,rgba(255,45,85,.4) 50%,transparent 90%)}
+.term::after{content:'';position:absolute;top:0;left:0;bottom:0;width:1px;background:linear-gradient(to bottom,rgba(255,45,85,.2),transparent 50%)}
+.term-bar{background:rgba(8,4,22,.95);padding:.65rem 1rem;display:flex;align-items:center;border-bottom:1px solid rgba(255,255,255,.04);gap:.7rem}
+.term-dots{display:flex;gap:.35rem}
+.td{width:11px;height:11px;border-radius:50%;transition:.3s;cursor:default}
+.td-r{background:#ff5f57}.td-r:hover{box-shadow:0 0 10px #ff5f57}
+.td-y{background:#febc2e}.td-y:hover{box-shadow:0 0 10px #febc2e}
+.td-g{background:#28c840}.td-g:hover{box-shadow:0 0 10px #28c840}
+.term-title{font-family:var(--mono);font-size:.65rem;color:var(--txt3);flex:1;text-align:center;letter-spacing:.5px}
+.term-actions{display:flex;gap:.4rem}
+.term-act{width:16px;height:16px;border-radius:4px;border:1px solid rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;cursor:default}
+.term-act svg{width:8px;height:8px;stroke:var(--txt3);fill:none;stroke-width:2}
+.term-prompt{padding:.6rem 1.3rem .1rem;font-family:var(--mono);font-size:.78rem;color:var(--txt2)}
+.term-prompt .user{color:var(--red);text-shadow:0 0 10px rgba(255,45,85,.3)}
+.term-prompt .at{color:var(--txt3)}
+.term-prompt .host{color:var(--cyan);text-shadow:0 0 10px rgba(0,229,255,.3)}
+.term-prompt .dollar{color:var(--txt3);margin:0 .3rem}
+.term-prompt .cmd{color:#e6edf3}
+.term-prompt .flag{color:var(--gold)}
+.term-prompt .arg{color:var(--cyan)}
+.term-body{padding:1.4rem 1.6rem 1.6rem}
+
+/* ═══ ABOUT ═══ */
+.about-container{max-width:1100px;margin:0 auto}
+.about-grid{display:grid;grid-template-columns:1fr 1fr;gap:2.5rem;align-items:start}
+.about-text h3{font-size:1.3rem;font-weight:700;margin-bottom:.7rem;background:linear-gradient(135deg,var(--cyan),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.about-text p{color:var(--txt2);font-size:.87rem;line-height:1.9;margin-bottom:.7rem}
+.about-text strong{color:var(--red);font-weight:600}
+.skill-tags{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:1rem}
+.skill-tag{font-family:var(--mono);font-size:.6rem;font-weight:600;padding:.25rem .7rem;border-radius:6px;border:1px solid;transition:.35s;cursor:default;position:relative;overflow:hidden}
+.skill-tag::before{content:'';position:absolute;inset:0;opacity:0;transition:.35s}
+.skill-tag:hover{transform:translateY(-2px) scale(1.05)}
+.st-r{color:var(--red);border-color:rgba(255,45,85,.2);background:var(--red-g)}.st-r:hover{border-color:var(--red);box-shadow:0 4px 20px rgba(255,45,85,.15)}
+.st-c{color:var(--cyan);border-color:rgba(0,229,255,.2);background:var(--cyan-g)}.st-c:hover{border-color:var(--cyan);box-shadow:0 4px 20px rgba(0,229,255,.15)}
+.st-p{color:var(--purple);border-color:rgba(191,90,242,.2);background:var(--purple-g)}.st-p:hover{border-color:var(--purple);box-shadow:0 4px 20px rgba(191,90,242,.15)}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
+.stat-card{background:var(--glass);border:1px solid rgba(255,255,255,.05);border-radius:14px;padding:1.5rem .8rem;text-align:center;transition:.45s;position:relative;overflow:hidden;cursor:default}
+.stat-card::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 0%,var(--sc,rgba(255,45,85,.08)),transparent 70%);opacity:0;transition:.45s}
+.stat-card:hover{border-color:var(--sc,rgba(255,45,85,.35));transform:translateY(-8px) scale(1.02)}.stat-card:hover::before{opacity:1}
+.stat-card:hover .stat-num{text-shadow:0 0 25px currentColor}
+.stat-num{font-size:2.2rem;font-weight:900;font-family:var(--display);line-height:1;position:relative;z-index:1;transition:.3s}
+.sn-r{color:var(--red)}.sn-c{color:var(--cyan)}.sn-p{color:var(--purple)}.sn-g{color:var(--gold)}
+.stat-label{font-size:.6rem;color:var(--txt3);margin-top:.4rem;text-transform:uppercase;letter-spacing:2px;font-weight:700;position:relative;z-index:1;font-family:var(--mono)}
+
+/* ═══ CERTS ═══ */
+.certs-container{max-width:1100px;margin:0 auto}
+.certs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:.8rem}
+.cert-card{background:var(--surface);border:1px solid rgba(255,255,255,.05);border-radius:14px;padding:1.5rem;transition:.45s;position:relative;overflow:hidden;backdrop-filter:blur(10px);cursor:default}
+.cert-card::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%;background:var(--cc,var(--red));opacity:.5;border-radius:0 3px 3px 0;transition:.4s}
+.cert-card::after{content:attr(data-abbr);position:absolute;bottom:-15px;right:5px;font-family:var(--display);font-size:4.5rem;font-weight:900;color:var(--cc,var(--red));opacity:.03;line-height:1;pointer-events:none;transition:.4s}
+.cert-card:hover{border-color:var(--cc,rgba(255,45,85,.35));transform:translateY(-6px);box-shadow:0 25px 60px rgba(0,0,0,.35)}
+.cert-card:hover::before{opacity:1;box-shadow:0 0 15px var(--cc,var(--red))}
+.cert-card:hover::after{opacity:.06;transform:translateY(-5px)}
+.cert-header{display:flex;align-items:center;gap:.8rem;margin-bottom:.6rem}
+.cert-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;border:1.5px solid;transition:.3s}
+.cert-card:hover .cert-icon{box-shadow:0 0 15px rgba(255,45,85,.15)}
+.ci-r{color:var(--red);border-color:rgba(255,45,85,.25);background:var(--red-g)}
+.ci-c{color:var(--cyan);border-color:rgba(0,229,255,.25);background:var(--cyan-g)}
+.ci-p{color:var(--purple);border-color:rgba(191,90,242,.25);background:var(--purple-g)}
+.ci-g{color:var(--gold);border-color:rgba(255,214,10,.25);background:rgba(255,214,10,.06)}
+.cert-name{font-family:var(--mono);font-size:1.05rem;font-weight:700}
+.cert-full{font-size:.78rem;color:var(--txt2);line-height:1.5;margin-bottom:.5rem}
+.cert-issuer{display:inline-flex;align-items:center;gap:.3rem;font-family:var(--mono);font-size:.58rem;color:var(--txt3);background:var(--glass);border:1px solid rgba(255,255,255,.05);padding:.15rem .5rem;border-radius:100px}
+
+/* ═══ PRO LABS ═══ */
+.labs-container{max-width:1100px;margin:0 auto}
+.labs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.lab-card{background:var(--surface);border:1px solid rgba(255,255,255,.05);border-radius:14px;padding:1.5rem;transition:.45s;position:relative;overflow:hidden;backdrop-filter:blur(10px);cursor:default}
+.lab-card::before{content:'';position:absolute;top:0;left:0;width:100%;height:3px;background:linear-gradient(90deg,var(--lc,#9fef00),transparent);opacity:.5;transition:.4s}
+.lab-card:hover{border-color:rgba(159,239,0,.35);transform:translateY(-6px);box-shadow:0 25px 60px rgba(0,0,0,.35)}
+.lab-card:hover::before{opacity:1;box-shadow:0 0 15px rgba(159,239,0,.2)}
+.lab-name{font-family:var(--display);font-size:1.1rem;font-weight:700;color:#9fef00;margin-bottom:.2rem}
+.lab-type{font-family:var(--mono);font-size:.6rem;color:var(--txt3);letter-spacing:2px;text-transform:uppercase;margin-bottom:.6rem}
+.lab-meta{display:flex;gap:.6rem;flex-wrap:wrap;margin-bottom:.7rem}
+.lab-badge{font-family:var(--mono);font-size:.55rem;padding:.15rem .5rem;border-radius:100px;border:1px solid rgba(159,239,0,.15);background:rgba(159,239,0,.05);color:#9fef00}
+.lab-areas{display:flex;flex-wrap:wrap;gap:.25rem}
+.lab-area{font-family:var(--mono);font-size:.5rem;padding:.12rem .4rem;border-radius:4px;background:rgba(255,255,255,.03);color:var(--txt3);border:1px solid rgba(255,255,255,.04)}
+
+/* ═══ INTERACTIVE TERMINAL ═══ */
+.live-term{max-width:900px;margin:0 auto}
+.term-output{font-family:var(--mono);font-size:.78rem;line-height:1.8;max-height:420px;overflow-y:auto;padding:.8rem 1.2rem}
+.term-output::-webkit-scrollbar{width:3px}.term-output::-webkit-scrollbar-thumb{background:var(--red);border-radius:3px}
+.t-line{margin-bottom:.1rem;animation:lineIn .25s ease both}
+@keyframes lineIn{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
+.t-green{color:var(--green)}.t-red{color:var(--red)}.t-cyan{color:var(--cyan)}.t-purple{color:var(--purple)}.t-gold{color:var(--gold)}.t-dim{color:var(--txt3)}.t-white{color:#fff}.t-bold{font-weight:700}
+.term-input-row{display:flex;align-items:center;padding:.4rem 1.2rem .8rem;font-family:var(--mono);font-size:.78rem}
+.term-input-row .user{color:var(--red)}.term-input-row .at{color:var(--txt3)}.term-input-row .host{color:var(--cyan)}.term-input-row .dollar{color:var(--txt3);margin:0 .35rem}
+#termInput{background:none;border:none;color:#fff;font-family:var(--mono);font-size:.78rem;flex:1;outline:none;caret-color:var(--red)}
+#termInput::placeholder{color:var(--txt3)}
+.help-hint{font-family:var(--mono);font-size:.58rem;color:var(--txt3);text-align:center;padding:.5rem;border-top:1px solid rgba(255,255,255,.03)}
+
+/* ═══ TIMELINE ═══ */
+.timeline-section{max-width:800px;margin:0 auto}
+.timeline{position:relative;padding-left:3rem}
+.timeline::before{content:'';position:absolute;left:12px;top:0;bottom:0;width:2px;background:linear-gradient(to bottom,var(--red),var(--purple),var(--cyan),transparent)}
+.tl-item{position:relative;margin-bottom:2.2rem}
+.tl-dot{position:absolute;left:-3rem;top:.35rem;width:26px;height:26px;border-radius:50%;border:2px solid var(--tc,var(--red));background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:1;transition:.3s}
+.tl-dot::after{content:'';width:8px;height:8px;border-radius:50%;background:var(--tc,var(--red));transition:.3s}
+.tl-item:hover .tl-dot{box-shadow:0 0 15px var(--tc,var(--red));transform:scale(1.15)}
+.tl-content{background:var(--surface);border:1px solid rgba(255,255,255,.05);border-radius:12px;padding:1.3rem;backdrop-filter:blur(10px);transition:.35s}
+.tl-content:hover{border-color:rgba(255,255,255,.12);transform:translateX(6px);box-shadow:0 15px 40px rgba(0,0,0,.25)}
+.tl-year{font-family:var(--mono);font-size:.62rem;color:var(--tc,var(--red));letter-spacing:3px;margin-bottom:.2rem;text-transform:uppercase}
+.tl-title{font-weight:700;font-size:.92rem;margin-bottom:.2rem}
+.tl-desc{font-size:.8rem;color:var(--txt2);line-height:1.7}
+
+/* ═══ CONTACT ═══ */
+.contact-container{max-width:700px;margin:0 auto}
+.contact-card{background:var(--surface);border:1px solid rgba(255,255,255,.05);border-radius:20px;padding:2.5rem;text-align:center;position:relative;overflow:hidden;backdrop-filter:blur(20px)}
+.contact-card::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% -20%,rgba(255,45,85,.08),transparent 65%);pointer-events:none}
+.contact-card::after{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,45,85,.3),transparent)}
+.contact-card h3{font-size:1.5rem;font-weight:800;margin-bottom:.4rem;position:relative;z-index:1}
+.contact-card>p{color:var(--txt2);margin-bottom:1.8rem;position:relative;z-index:1;font-size:.85rem}
+.contact-links{display:flex;flex-direction:column;gap:.5rem;position:relative;z-index:1}
+.contact-row{display:flex;align-items:center;gap:1rem;padding:.9rem 1.1rem;border-radius:12px;text-decoration:none;color:var(--txt);border:1px solid rgba(255,255,255,.05);background:var(--glass);transition:.35s;backdrop-filter:blur(8px)}
+.contact-row:hover{border-color:var(--sc,rgba(255,45,85,.3));background:var(--glass2);transform:translateX(6px)}
+.contact-ico{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;border:1px solid rgba(255,255,255,.06);background:rgba(255,255,255,.02);transition:.3s}
+.contact-row:hover .contact-ico{border-color:var(--sc,var(--red));box-shadow:0 0 15px rgba(0,0,0,.3)}
+.contact-name{font-weight:600;font-size:.85rem}
+.contact-handle{font-family:var(--mono);font-size:.65rem;color:var(--txt3)}
+.contact-arrow{margin-left:auto;color:var(--txt3);transition:.35s}
+.contact-row:hover .contact-arrow{transform:translateX(5px);color:var(--sc,var(--red))}
+
+/* ═══ FOOTER ═══ */
+footer{position:relative;z-index:1;text-align:center;padding:2.5rem 5%;border-top:1px solid rgba(255,255,255,.03)}
+footer p{font-family:var(--mono);font-size:.6rem;color:var(--txt3);letter-spacing:2px}
+footer .heart{color:var(--red);display:inline-block;animation:heartbeat 1.5s ease infinite}
+@keyframes heartbeat{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+
+/* ═══ ANIMATIONS ═══ */
+@keyframes fadeUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
+.reveal{opacity:0;transform:translateY(35px);transition:opacity .8s cubic-bezier(.22,1,.36,1),transform .8s cubic-bezier(.22,1,.36,1)}.reveal.on{opacity:1;transform:none}
+
+/* ═══ RESPONSIVE ═══ */
+@media(max-width:900px){.hero-name{letter-spacing:-1px}.about-grid{grid-template-columns:1fr;gap:1.5rem}.float-badges{display:none}}
+@media(max-width:768px){
+  .nav-links{position:fixed;inset:0;background:rgba(2,0,16,.98);flex-direction:column;align-items:center;justify-content:center;gap:2.5rem;transform:translateX(100%);transition:.45s;z-index:999}
+  .nav-links.open{transform:translateX(0)}.nav-links a{font-size:1rem}.nav-btn{display:flex}
+  .certs-grid{grid-template-columns:1fr}section{padding:4.5rem 4%}.hero-socials{justify-content:center}
+  .term-body{padding:1rem}.term-output{padding:.6rem .8rem}.term-input-row{padding:.3rem .8rem .6rem}
+  .hero-actions{flex-direction:column;align-items:center}
+}
+</style>
+</head>
+<body>
+
+<!-- PRELOADER -->
+<div id="preloader">
+  <div class="pre-logo">BAROD</div>
+  <div class="pre-bar"><div class="pre-fill" id="preFill"></div></div>
+  <div class="pre-text" id="preText">INITIALIZING...</div>
+</div>
+
+<div class="scanline"></div>
+<div class="crt-overlay"></div>
+<div class="cyber-grid"></div>
+<div class="aurora"><div class="aurora-blob ab1"></div><div class="aurora-blob ab2"></div><div class="aurora-blob ab3"></div><div class="aurora-blob ab4"></div></div>
+<canvas id="matrixRain"></canvas>
+<canvas id="particles"></canvas>
+
+<nav id="nav">
+  <a href="#hero" class="logo">BAROD<span class="dot">.</span></a>
+  <button class="nav-btn" id="nb" aria-label="Menu"><span></span><span></span><span></span></button>
+  <ul class="nav-links" id="nl">
+    <li><a href="#about">About</a></li>
+    <li><a href="#certs">Certs</a></li>
+    <li><a href="#prolabs">Pro Labs</a></li>
+    <li><a href="#terminal">Terminal</a></li>
+    <li><a href="#journey">Journey</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="float-badges">
+    <div class="fbadge fb1">CRTP</div><div class="fbadge fb2">eCPPT</div><div class="fbadge fb3">eWPT</div>
+    <div class="fbadge fb4">eWPTXv2</div><div class="fbadge fb5">CAPT</div><div class="fbadge fb6">CRTA</div><div class="fbadge fb7">eJPT</div>
+  </div>
+  <div class="hero-tag"><span class="pulse-dot"></span>RED TEAM OPERATOR</div>
+  <h1 class="hero-name"><span class="first">Abdullrhman</span><span class="last">ALENEZI</span></h1>
+  <p class="hero-sub"><span class="gt">&gt;</span> Offensive Security Specialist &amp; Penetration Tester</p>
+  <p class="hero-typing">root@kali:~# <span class="typed" id="typed"></span><span class="caret"></span></p>
+  <div class="hero-actions">
+    <a href="#terminal" class="hero-btn btn-primary"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>Open Terminal</a>
+    <a href="#contact" class="hero-btn btn-ghost"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>Contact</a>
+  </div>
+  <div class="hero-socials">
+    <a href="https://www.linkedin.com/in/abdalrhman-alenezi-118634372" target="_blank" rel="noopener" class="hero-soc" style="--sc:#0a66c2" title="LinkedIn"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg></a>
+    <a href="https://instagram.com/barod_q80" target="_blank" rel="noopener" class="hero-soc" style="--sc:#e1306c" title="Instagram"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg></a>
+    <a href="https://hackerone.com/barodkw" target="_blank" rel="noopener" class="hero-soc" style="--sc:#494649" title="HackerOne"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 2v20l5-5 5 5V2z"/></svg></a>
+  </div>
+  <div class="scroll-ind" onclick="document.getElementById('about').scrollIntoView({behavior:'smooth'})">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+    <span>scroll</span>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="about-container">
+    <div class="sec-label reveal">RECONNAISSANCE</div>
+    <h2 class="sec-title reveal">Who I Am</h2>
+    <div class="term reveal">
+      <div class="term-bar">
+        <div class="term-dots"><span class="td td-r"></span><span class="td td-y"></span><span class="td td-g"></span></div>
+        <span class="term-title">barod@redteam:~/about</span>
+        <div class="term-actions"><div class="term-act"><svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3M3 16v3a2 2 0 002 2h3m10 0h3a2 2 0 002-2v-3"/></svg></div></div>
+      </div>
+      <div class="term-prompt">
+        <span class="user">barod</span><span class="at">@</span><span class="host">redteam</span><span class="dollar">$</span>
+        <span class="cmd">cat</span> <span class="arg">profile.md</span>
+      </div>
+      <div class="term-body">
+        <div class="about-grid">
+          <div class="about-text">
+            <h3>Red Team Operator &amp; Penetration Tester</h3>
+            <p>I live in the gaps between defense and offense. Specializing in <strong>red team operations</strong>, I simulate real-world adversaries to expose weaknesses before they become incidents.</p>
+            <p>From <strong>Active Directory attacks</strong> to advanced web exploitation, I hold <strong>9 industry certifications</strong>, completed <strong>3 HTB Pro Labs</strong>, and actively hunt bugs on <strong>HackerOne</strong>. I push deeper every day through hands-on labs, CTF battles, and real engagements.</p>
+            <div class="skill-tags">
+              <span class="skill-tag st-r">Red Teaming</span><span class="skill-tag st-r">Penetration Testing</span>
+              <span class="skill-tag st-c">Active Directory</span><span class="skill-tag st-c">Web App Security</span>
+              <span class="skill-tag st-p">Advanced Web Attacks</span><span class="skill-tag st-p">Exploit Dev</span>
+              <span class="skill-tag st-r">OSINT</span><span class="skill-tag st-c">C2 Frameworks</span>
+            </div>
+          </div>
+          <div class="stats-grid">
+            <div class="stat-card" style="--sc:rgba(255,45,85,.35)"><div class="stat-num sn-r">7+3</div><div class="stat-label">Certs & Labs</div></div>
+            <div class="stat-card" style="--sc:rgba(0,229,255,.35)"><div class="stat-num sn-c">&infin;</div><div class="stat-label">Learning</div></div>
+            <div class="stat-card" style="--sc:rgba(191,90,242,.35)"><div class="stat-num sn-p">100%</div><div class="stat-label">Passion</div></div>
+            <div class="stat-card" style="--sc:rgba(255,214,10,.35)"><div class="stat-num sn-g">24/7</div><div class="stat-label">Hacking</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CERTS -->
+<section id="certs">
+  <div class="certs-container">
+    <div class="sec-label reveal">ARSENAL</div>
+    <h2 class="sec-title reveal">Certifications</h2>
+    <div class="term reveal" style="margin-bottom:1.5rem">
+      <div class="term-bar">
+        <div class="term-dots"><span class="td td-r"></span><span class="td td-y"></span><span class="td td-g"></span></div>
+        <span class="term-title">barod@redteam:~/certs</span>
+      </div>
+      <div class="term-prompt">
+        <span class="user">barod</span><span class="at">@</span><span class="host">redteam</span><span class="dollar">$</span>
+        <span class="cmd">ls</span> <span class="flag">-la</span> <span class="arg">~/certs/</span>
+      </div>
+    </div>
+    <div class="certs-grid">
+      <div class="cert-card reveal" style="--cc:#ff6b35" data-abbr="CRTP">
+        <div class="cert-header"><div class="cert-icon ci-r"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div><div class="cert-name" style="color:#ff6b35">CRTP</div></div>
+        <div class="cert-full">Certified Red Team Professional</div>
+        <span class="cert-issuer">&#10003; Altered Security</span>
+      </div>
+      <div class="cert-card reveal" style="--cc:#fb7185" data-abbr="eCPPT">
+        <div class="cert-header"><div class="cert-icon ci-r"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg></div><div class="cert-name" style="color:#fb7185">eCPPT</div></div>
+        <div class="cert-full">Certified Professional Penetration Tester</div>
+        <span class="cert-issuer">&#10003; eLearnSecurity / INE</span>
+      </div>
+      <div class="cert-card reveal" style="--cc:#00e5ff" data-abbr="eWPT">
+        <div class="cert-header"><div class="cert-icon ci-c"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div><div class="cert-name" style="color:#00e5ff">eWPT</div></div>
+        <div class="cert-full">Web Application Penetration Tester</div>
+        <span class="cert-issuer">&#10003; eLearnSecurity / INE</span>
+      </div>
+      <div class="cert-card reveal" style="--cc:#bf5af2" data-abbr="eWPTX">
+        <div class="cert-header"><div class="cert-icon ci-p"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div><div class="cert-name" style="color:#bf5af2">eWPTXv2</div></div>
+        <div class="cert-full">eXtreme Web Application Penetration Tester</div>
+        <span class="cert-issuer">&#10003; eLearnSecurity / INE</span>
+      </div>
+      <div class="cert-card reveal" style="--cc:#ffd60a" data-abbr="CAPT">
+        <div class="cert-header"><div class="cert-icon ci-g"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div><div class="cert-name" style="color:#ffd60a">CAPT</div></div>
+        <div class="cert-full">Certified Active Directory Penetration Tester</div>
+        <span class="cert-issuer">&#10003; Hackviser</span>
+      </div>
+      <div class="cert-card reveal" style="--cc:#ff2d55" data-abbr="CRTA">
+        <div class="cert-header"><div class="cert-icon ci-r"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg></div><div class="cert-name" style="color:#ff2d55">CRTA</div></div>
+        <div class="cert-full">Certified Red Team Analyst</div>
+        <span class="cert-issuer">&#10003; CyberWarFare Labs</span>
+      </div>
+      <div class="cert-card reveal" style="--cc:#00e5ff" data-abbr="eJPT">
+        <div class="cert-header"><div class="cert-icon ci-c"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></div><div class="cert-name" style="color:#00e5ff">eJPT</div></div>
+        <div class="cert-full">Junior Penetration Tester</div>
+        <span class="cert-issuer">&#10003; eLearnSecurity / INE</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PRO LABS -->
+<section id="prolabs">
+  <div class="labs-container">
+    <div class="sec-label reveal">PROVING GROUNDS</div>
+    <h2 class="sec-title reveal">HTB Pro Labs</h2>
+    <div class="term reveal" style="margin-bottom:1.5rem">
+      <div class="term-bar">
+        <div class="term-dots"><span class="td td-r"></span><span class="td td-y"></span><span class="td td-g"></span></div>
+        <span class="term-title">barod@redteam:~/htb/pro-labs</span>
+      </div>
+      <div class="term-prompt">
+        <span class="user">barod</span><span class="at">@</span><span class="host">redteam</span><span class="dollar">$</span>
+        <span class="cmd">ls</span> <span class="flag">-la</span> <span class="arg">~/pro-labs/completed/</span>
+      </div>
+    </div>
+    <div class="labs-grid">
+      <div class="lab-card reveal">
+        <div class="lab-name">Zephyr</div>
+        <div class="lab-type">Pro Lab — 40 Hours</div>
+        <div class="lab-meta">
+          <span class="lab-badge">40 CPE</span>
+          <span class="lab-badge">Jan 2026</span>
+          <span class="lab-badge">HTBCERT-AA153669AE</span>
+        </div>
+        <div class="lab-areas">
+          <span class="lab-area">Enumeration</span><span class="lab-area">Relay Attacks</span><span class="lab-area">Pivoting</span>
+          <span class="lab-area">SQL Attacks</span><span class="lab-area">Password Cracking</span><span class="lab-area">Privilege Escalation</span>
+          <span class="lab-area">Web App Attacks</span><span class="lab-area">AD Exploitation</span><span class="lab-area">Lateral Movement</span>
+          <span class="lab-area">Trust Boundaries</span>
+        </div>
+      </div>
+      <div class="lab-card reveal">
+        <div class="lab-name">Tengu</div>
+        <div class="lab-type">Mini Pro Lab — 10 Hours</div>
+        <div class="lab-meta">
+          <span class="lab-badge">10 CPE</span>
+          <span class="lab-badge">Feb 2026</span>
+          <span class="lab-badge">HTBCERT-30508AD946</span>
+        </div>
+        <div class="lab-areas">
+          <span class="lab-area">AD Attacks</span><span class="lab-area">Pivoting Into Internal Networks</span>
+          <span class="lab-area">MSSQL Attacks</span><span class="lab-area">Kerberos Attacks</span><span class="lab-area">DPAPI Operations</span>
+        </div>
+      </div>
+      <div class="lab-card reveal">
+        <div class="lab-name">P.O.O.</div>
+        <div class="lab-type">Mini Pro Lab — 10 Hours</div>
+        <div class="lab-meta">
+          <span class="lab-badge">10 CPE</span>
+          <span class="lab-badge">Oct 2025</span>
+          <span class="lab-badge">HTBCERT-D01D2410E1</span>
+        </div>
+        <div class="lab-areas">
+          <span class="lab-area">Enumeration</span><span class="lab-area">AD Enumeration & Attacks</span>
+          <span class="lab-area">Lateral Movement</span><span class="lab-area">Local Privilege Escalation</span>
+          <span class="lab-area">Web App Attacks</span><span class="lab-area">Situational Awareness</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TERMINAL -->
+<section id="terminal">
+  <div class="live-term">
+    <div class="sec-label reveal">HACK THE PORTFOLIO</div>
+    <h2 class="sec-title reveal">Interactive Terminal</h2>
+    <div class="term reveal">
+      <div class="term-bar">
+        <div class="term-dots"><span class="td td-r"></span><span class="td td-y"></span><span class="td td-g"></span></div>
+        <span class="term-title">barod@redteam:~ &mdash; bash 5.2</span>
+      </div>
+      <div class="term-output" id="termOutput"></div>
+      <div class="term-input-row">
+        <span class="user">barod</span><span class="at">@</span><span class="host">redteam</span><span class="dollar">$</span>
+        <input type="text" id="termInput" placeholder="type 'help' to begin..." autocomplete="off" spellcheck="false">
+      </div>
+      <div class="help-hint">Try: help &middot; whoami &middot; certs &middot; labs &middot; skills &middot; tools &middot; scan &middot; exploit &middot; hack &middot; matrix &middot; neofetch &middot; history &middot; clear</div>
+    </div>
+  </div>
+</section>
+
+<!-- JOURNEY -->
+<section id="journey">
+  <div class="timeline-section">
+    <div class="sec-label reveal">KILL CHAIN</div>
+    <h2 class="sec-title reveal">The Journey</h2>
+    <div class="timeline">
+      <div class="tl-item reveal" style="--tc:#00e5ff"><div class="tl-dot"></div><div class="tl-content"><div class="tl-year">// RECON PHASE</div><div class="tl-title">Started in Cybersecurity</div><div class="tl-desc">First steps into the security world. Earned eJPT and built a solid base in networking, Linux, and basic penetration testing.</div></div></div>
+      <div class="tl-item reveal" style="--tc:#bf5af2"><div class="tl-dot"></div><div class="tl-content"><div class="tl-year">// WEAPONIZATION</div><div class="tl-title">Web Application Security</div><div class="tl-desc">Deep-dived into web exploitation — from OWASP Top 10 to advanced attacks. Earned eWPT and eWPTXv2, mastering real-world web app pentesting.</div></div></div>
+      <div class="tl-item reveal" style="--tc:#ff2d55"><div class="tl-dot"></div><div class="tl-content"><div class="tl-year">// EXPLOITATION</div><div class="tl-title">Red Team Operations</div><div class="tl-desc">Full adversary simulation — Active Directory attacks, lateral movement, C2 frameworks. Earned CRTP, CRTA, CAPT, and eCPPT.</div></div></div>
+      <div class="tl-item reveal" style="--tc:#9fef00"><div class="tl-dot" style="border-color:#9fef00"></div><div class="tl-content"><div class="tl-year" style="color:#9fef00">// LATERAL MOVEMENT</div><div class="tl-title">HTB Pro Labs & Bug Bounty</div><div class="tl-desc">Conquered Zephyr, Tengu, and P.O.O. Pro Labs — multi-domain AD environments with real-world attack chains. Started bug bounty hunting on HackerOne.</div></div></div>
+      <div class="tl-item reveal" style="--tc:#ffd60a"><div class="tl-dot"></div><div class="tl-content"><div class="tl-year">// PERSISTENCE</div><div class="tl-title">Never Stop Hacking</div><div class="tl-desc">7 certifications, 3 HTB Pro Labs, and active on HackerOne. Currently focused on advanced red team tradecraft, exploit development, and real-world engagements.</div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="contact-container">
+    <div class="sec-label reveal">EXFILTRATION</div>
+    <h2 class="sec-title reveal">Find Me</h2>
+    <div class="term reveal">
+      <div class="term-bar">
+        <div class="term-dots"><span class="td td-r"></span><span class="td td-y"></span><span class="td td-g"></span></div>
+        <span class="term-title">barod@redteam:~/contact</span>
+      </div>
+      <div class="term-prompt">
+        <span class="user">barod</span><span class="at">@</span><span class="host">redteam</span><span class="dollar">$</span>
+        <span class="cmd">cat</span> <span class="arg">channels.txt</span>
+      </div>
+      <div class="term-body">
+        <div class="contact-card" style="border:none;background:transparent;padding:1.5rem 0;backdrop-filter:none">
+          <h3>Let's Connect</h3>
+          <p>Open for collaborations, red team engagements, and security discussions.</p>
+          <div class="contact-links">
+            <a href="https://www.linkedin.com/in/abdalrhman-alenezi-118634372" target="_blank" rel="noopener" class="contact-row" style="--sc:#0a66c2">
+              <div class="contact-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="#0a66c2"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg></div>
+              <div><div class="contact-name">LinkedIn</div><div class="contact-handle">abdalrhman-alenezi</div></div>
+              <svg class="contact-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </a>
+            <a href="https://instagram.com/barod_q80" target="_blank" rel="noopener" class="contact-row" style="--sc:#e1306c">
+              <div class="contact-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#e1306c" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg></div>
+              <div><div class="contact-name">Instagram</div><div class="contact-handle">@barod_q80</div></div>
+              <svg class="contact-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </a>
+            <a href="https://hackerone.com/barodkw" target="_blank" rel="noopener" class="contact-row" style="--sc:#494649">
+              <div class="contact-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="#494649"><path d="M7 2v20l5-5 5 5V2z"/></svg></div>
+              <div><div class="contact-name">HackerOne</div><div class="contact-handle">@barodkw</div></div>
+              <svg class="contact-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer><p>&copy; 2025 Abdullrhman Alenezi &mdash; Built with <span class="heart">&hearts;</span> and caffeine</p></footer>
+
+<script>
+/* ═══ PRELOADER ═══ */
+!function(){var fill=document.getElementById('preFill'),txt=document.getElementById('preText'),pre=document.getElementById('preloader');
+var msgs=['LOADING MODULES...','CONNECTING TO C2...','ARMING EXPLOITS...','INITIALIZING TERMINAL...','ACCESS GRANTED'];
+var p=0,mi=0;
+var iv=setInterval(function(){p+=Math.random()*12+3;if(p>100)p=100;fill.style.width=p+'%';
+var ni=Math.min(Math.floor(p/20),msgs.length-1);if(ni!==mi){mi=ni;txt.textContent=msgs[ni]}
+if(p>=100){clearInterval(iv);setTimeout(function(){pre.classList.add('done')},400)}},80)}();
+
+/* ═══ MATRIX RAIN ═══ */
+!function(){var c=document.getElementById('matrixRain'),x=c.getContext('2d');
+function rs(){c.width=innerWidth;c.height=innerHeight}rs();addEventListener('resize',rs);
+var cols=Math.floor(c.width/14),drops=[];for(var i=0;i<cols;i++)drops[i]=Math.random()*-100;
+var chars='01アイウエオカキクケコABCDEF{}[]<>/\\';
+setInterval(function(){x.fillStyle='rgba(2,0,16,.06)';x.fillRect(0,0,c.width,c.height);
+x.fillStyle='#ff2d55';x.font='12px JetBrains Mono';
+for(var i=0;i<drops.length;i++){var ch=chars[Math.floor(Math.random()*chars.length)];
+x.fillText(ch,i*14,drops[i]*14);if(drops[i]*14>c.height&&Math.random()>.975)drops[i]=0;drops[i]++}},50)}();
+
+/* ═══ PARTICLES ═══ */
+!function(){var c=document.getElementById('particles'),x=c.getContext('2d'),pts=[],N=80,mouse={x:0,y:0};
+function rs(){c.width=innerWidth;c.height=innerHeight}rs();addEventListener('resize',rs);
+addEventListener('mousemove',function(e){mouse.x=e.clientX;mouse.y=e.clientY});
+for(var i=0;i<N;i++)pts.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,vx:(Math.random()-.5)*.35,vy:(Math.random()-.5)*.35,r:Math.random()*1.5+.5,pulse:Math.random()*Math.PI*2});
+!function draw(){x.clearRect(0,0,c.width,c.height);var t=Date.now()*.001;
+for(var i=0;i<pts.length;i++){var p=pts[i];p.pulse+=.02;
+var dx=mouse.x-p.x,dy=mouse.y-p.y,md=Math.sqrt(dx*dx+dy*dy);
+if(md<200){p.vx+=dx*.00003;p.vy+=dy*.00003}
+p.x+=p.vx;p.y+=p.vy;
+if(p.x<0)p.x=c.width;if(p.x>c.width)p.x=0;if(p.y<0)p.y=c.height;if(p.y>c.height)p.y=0;
+var glow=.15+Math.sin(p.pulse)*.08;
+x.beginPath();x.arc(p.x,p.y,p.r,0,Math.PI*2);x.fillStyle='rgba(255,45,85,'+glow+')';x.fill();
+for(var j=i+1;j<pts.length;j++){var q=pts[j],ddx=p.x-q.x,ddy=p.y-q.y,d=Math.sqrt(ddx*ddx+ddy*ddy);
+if(d<140){x.beginPath();x.moveTo(p.x,p.y);x.lineTo(q.x,q.y);
+var a=.08*(1-d/140);x.strokeStyle='rgba(255,45,85,'+a+')';x.lineWidth=.5;x.stroke()}}}
+requestAnimationFrame(draw)}()}();
+
+/* ═══ NAV ═══ */
+var navEl=document.getElementById('nav');addEventListener('scroll',function(){navEl.classList.toggle('scrolled',scrollY>60)});
+var nb=document.getElementById('nb'),nl=document.getElementById('nl');
+nb.addEventListener('click',function(){nb.classList.toggle('open');nl.classList.toggle('open')});
+nl.querySelectorAll('a').forEach(function(a){a.addEventListener('click',function(){nb.classList.remove('open');nl.classList.remove('open')})});
+
+/* ═══ TYPING ═══ */
+var phrases=['./exploit --target corp.local','nmap -sV -sC 10.10.10.0/24','hashcat -m 13100 hashes.txt rockyou.txt','bloodhound-python -d corp.local -u admin','crackmapexec smb 10.10.10.0/24 --pass-pol','impacket-secretsdump corp/admin@DC01','rubeus.exe kerberoast /outfile:hashes.txt'];
+var pi=0,ci2=0,del2=false,tel=document.getElementById('typed');
+!function tick(){var cur=phrases[pi];tel.textContent=del2?cur.slice(0,--ci2):cur.slice(0,++ci2);var t=del2?30:65;
+if(!del2&&ci2===cur.length){t=2800;del2=true}else if(del2&&ci2===0){del2=false;pi=(pi+1)%phrases.length;t=500}setTimeout(tick,t)}();
+
+/* ═══ SCROLL REVEAL ═══ */
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('on');e.target.style.transitionDelay=(Array.from(document.querySelectorAll('.reveal')).indexOf(e.target)%4)*.1+'s'}})},{threshold:.06,rootMargin:'0px 0px -30px 0px'});
+document.querySelectorAll('.reveal').forEach(function(el){io.observe(el)});
+
+/* ═══ TERM CMD TYPING ═══ */
+var tao=new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting)return;var p=e.target.querySelector('.term-prompt');if(!p)return;
+var c1=p.querySelector('.cmd'),c2=p.querySelector('.flag'),c3=p.querySelector('.arg');
+var t1=c1?c1.textContent:'',t2=c2?c2.textContent:'',t3=c3?c3.textContent:'';
+if(c1)c1.textContent='';if(c2)c2.textContent='';if(c3)c3.textContent='';
+var S=35,i=0;var iv1=setInterval(function(){if(c1)c1.textContent=t1.slice(0,++i);if(i>=t1.length){clearInterval(iv1);
+if(c2&&t2){var j=0;var iv2=setInterval(function(){c2.textContent=t2.slice(0,++j);if(j>=t2.length){clearInterval(iv2);
+if(c3&&t3){var k=0;var iv3=setInterval(function(){c3.textContent=t3.slice(0,++k);if(k>=t3.length)clearInterval(iv3)},S)}}},S)}
+else if(c3&&t3){var k=0;var iv3=setInterval(function(){c3.textContent=t3.slice(0,++k);if(k>=t3.length)clearInterval(iv3)},S)}}},S);
+tao.unobserve(e.target)})},{threshold:.1});
+document.querySelectorAll('#about .term, #certs .term, #prolabs .term, #contact .term').forEach(function(el){tao.observe(el)});
+
+/* ═══ INTERACTIVE TERMINAL ═══ */
+!function(){
+var out=document.getElementById('termOutput'),inp=document.getElementById('termInput');
+var hist=[],hI=-1;
+var CERTS=[{a:'CRTP',f:'Certified Red Team Professional',b:'Altered Security',c:'#ff6b35'},{a:'eCPPT',f:'Certified Professional Penetration Tester',b:'eLearnSecurity / INE',c:'#fb7185'},{a:'eWPT',f:'Web Application Penetration Tester',b:'eLearnSecurity / INE',c:'#00e5ff'},{a:'eWPTXv2',f:'eXtreme Web Application Penetration Tester',b:'eLearnSecurity / INE',c:'#bf5af2'},{a:'CAPT',f:'Certified AD Penetration Tester',b:'Hackviser',c:'#ffd60a'},{a:'CRTA',f:'Certified Red Team Analyst',b:'CyberWarFare Labs',c:'#ff2d55'},{a:'eJPT',f:'Junior Penetration Tester',b:'eLearnSecurity / INE',c:'#00e5ff'}];
+var SKILLS=[{c:'Offensive',i:['Red Teaming','Penetration Testing','Exploit Development','Social Engineering','Physical Security']},{c:'Web',i:['OWASP Top 10','Advanced SQLi','XSS/CSRF/SSRF','XXE','Deserialization','API Testing']},{c:'AD/Infra',i:['Active Directory','Kerberoasting','Pass-the-Hash','DCSync','Lateral Movement','C2 Frameworks']},{c:'Tools',i:['Burp Suite','Cobalt Strike','BloodHound','Mimikatz','Nmap','Metasploit','CrackMapExec']}];
+var TOOLS=['Burp Suite Pro','Cobalt Strike','BloodHound','Mimikatz','Nmap','Metasploit','CrackMapExec','Rubeus','Impacket','Responder','Hashcat','John the Ripper','ffuf','Nuclei','SQLMap','Gobuster','Certipy','SharpHound','Evil-WinRM','Ligolo-ng'];
+function aL(h,c){var d=document.createElement('div');d.className='t-line'+(c?' '+c:'');d.innerHTML=h;out.appendChild(d);out.scrollTop=out.scrollHeight}
+function aLs(a,dl){var i=0;!function n(){if(i>=a.length)return;aL(a[i].h,a[i].c);i++;if(i<a.length)setTimeout(n,dl||50);else out.scrollTop=out.scrollHeight}()}
+function pr(c){aL('<span class="t-red">barod</span><span class="t-dim">@</span><span class="t-cyan">redteam</span><span class="t-dim">$</span> '+c)}
+var boot=[
+{h:'<span class="t-dim">[*]</span> <span class="t-green">Initializing BAROD terminal v3.0...</span>'},{h:'<span class="t-dim">[*]</span> Loading offensive modules... <span class="t-green">OK</span>'},{h:'<span class="t-dim">[*]</span> Connecting to C2... <span class="t-green">ESTABLISHED</span>'},{h:'<span class="t-dim">[*]</span> Loading cert database... <span class="t-gold">7 certs + 3 pro labs loaded</span>'},{h:'<span class="t-dim">[*]</span> Arming arsenal... <span class="t-red">ARMED</span>'},{h:''},
+{h:'<span class="t-red t-bold">  ██████╗  █████╗ ██████╗  ██████╗ ██████╗</span>'},
+{h:'<span class="t-red t-bold">  ██╔══██╗██╔══██╗██╔══██╗██╔═══██╗██╔══██╗</span>'},
+{h:'<span class="t-red t-bold">  ██████╔╝███████║██████╔╝██║   ██║██║  ██║</span>'},
+{h:'<span class="t-red t-bold">  ██╔══██╗██╔══██║██╔══██╗██║   ██║██║  ██║</span>'},
+{h:'<span class="t-red t-bold">  ██████╔╝██║  ██║██║  ██║╚██████╔╝██████╔╝</span>'},
+{h:'<span class="t-red t-bold">  ╚═════╝ ╚═╝  ╚═╝╚═╝  ╚═╝ ╚═════╝ ╚═════╝</span>'},
+{h:''},{h:'<span class="t-dim">  Red Team Operator | Abdullrhman Alenezi</span>'},{h:'<span class="t-dim">  ─────────────────────────────────────────</span>'},{h:'  Type <span class="t-gold">help</span> to see available commands.'},{h:''}];
+var tv=false;var to2=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting&&!tv){tv=true;aLs(boot,60);to2.unobserve(e.target)}})},{threshold:.15});
+to2.observe(document.getElementById('terminal'));
+var cmds={
+help:function(){aL('');aL('<span class="t-gold t-bold">  ╔══════════════════════════════════════╗</span>');aL('<span class="t-gold t-bold">  ║       BAROD TERMINAL — COMMANDS      ║</span>');aL('<span class="t-gold t-bold">  ╚══════════════════════════════════════╝</span>');aL('');
+aL('  <span class="t-cyan">whoami</span>       <span class="t-dim">│</span> Display operator profile');aL('  <span class="t-cyan">certs</span>        <span class="t-dim">│</span> List certifications');aL('  <span class="t-cyan">labs</span>         <span class="t-dim">│</span> HTB Pro Labs');aL('  <span class="t-cyan">skills</span>       <span class="t-dim">│</span> Show skill matrix');aL('  <span class="t-cyan">tools</span>        <span class="t-dim">│</span> Offensive arsenal');aL('  <span class="t-cyan">contact</span>      <span class="t-dim">│</span> Secure channels');aL('  <span class="t-cyan">motto</span>        <span class="t-dim">│</span> Operator motto');aL('  <span class="t-cyan">scan</span>         <span class="t-dim">│</span> Nmap port scan simulation');aL('  <span class="t-cyan">exploit</span>      <span class="t-dim">│</span> AD exploit simulation');aL('  <span class="t-cyan">hack</span>         <span class="t-dim">│</span> Web app hack simulation');aL('  <span class="t-cyan">matrix</span>       <span class="t-dim">│</span> Enter the matrix');aL('  <span class="t-cyan">neofetch</span>     <span class="t-dim">│</span> System info');aL('  <span class="t-cyan">history</span>      <span class="t-dim">│</span> Command history');aL('  <span class="t-cyan">date</span>         <span class="t-dim">│</span> Current date/time');aL('  <span class="t-cyan">clear</span>        <span class="t-dim">│</span> Clear terminal');aL('')},
+whoami:function(){aL('');aL('<span class="t-red t-bold">╔═══════════════════════════════════════╗</span>');aL('<span class="t-red t-bold">║         OPERATOR PROFILE              ║</span>');aL('<span class="t-red t-bold">╠═══════════════════════════════════════╣</span>');aL('<span class="t-red">║</span> <span class="t-dim">Name    :</span> <span class="t-white t-bold">Abdullrhman Alenezi</span>');aL('<span class="t-red">║</span> <span class="t-dim">Handle  :</span> <span class="t-cyan t-bold">BAROD</span>');aL('<span class="t-red">║</span> <span class="t-dim">Role    :</span> <span class="t-green">Red Team Operator</span>');aL('<span class="t-red">║</span> <span class="t-dim">Focus   :</span> <span class="t-white">Offensive Security</span>');aL('<span class="t-red">║</span> <span class="t-dim">Certs   :</span> <span class="t-gold t-bold">7 Certs + 3 HTB Pro Labs</span>');aL('<span class="t-red">║</span> <span class="t-dim">Status  :</span> <span class="t-green">● ACTIVE — ARMED</span>');aL('<span class="t-red">║</span> <span class="t-dim">Threat  :</span> <span class="t-red t-bold">APT-BAROD</span>');aL('<span class="t-red t-bold">╚═══════════════════════════════════════╝</span>');aL('')},
+certs:function(){aL('');aL('<span class="t-gold t-bold">┌─[ Certification Arsenal — 7 Certs ]</span>');aL('<span class="t-gold">│</span>');CERTS.forEach(function(c){aL('<span class="t-gold">├──</span> <span style="color:'+c.c+'" class="t-bold">'+c.a+'</span> <span class="t-dim">—</span> '+c.f+' <span class="t-dim">('+c.b+')</span>')});aL('<span class="t-gold">│</span>');aL('<span class="t-gold t-bold">┌─[ HTB Pro Labs — 3 Completed ]</span>');aL('<span class="t-gold">│</span>');aL('<span class="t-gold">├──</span> <span style="color:#9fef00" class="t-bold">Zephyr</span> <span class="t-dim">—</span> Pro Lab <span class="t-dim">(40h · 40 CPE)</span>');aL('<span class="t-gold">├──</span> <span style="color:#9fef00" class="t-bold">Tengu</span> <span class="t-dim">—</span> Mini Pro Lab <span class="t-dim">(10h · 10 CPE)</span>');aL('<span class="t-gold">├──</span> <span style="color:#9fef00" class="t-bold">P.O.O.</span> <span class="t-dim">—</span> Mini Pro Lab <span class="t-dim">(10h · 10 CPE)</span>');aL('<span class="t-gold">│</span>');aL('<span class="t-gold">└─[ All verified ✓ ]</span>');aL('')},
+labs:function(){aL('');aL('<span style="color:#9fef00" class="t-bold">┌─[ HTB Pro Labs — 3 Completed ]</span>');aL('<span style="color:#9fef00">│</span>');aL('<span style="color:#9fef00">├──</span> <span style="color:#9fef00" class="t-bold">Zephyr</span> <span class="t-dim">— Pro Lab · 40h · 40 CPE</span>');aL('<span style="color:#9fef00">│</span>   <span class="t-dim">▸</span> Enumeration, Relay Attacks, Pivoting, SQL Attacks');aL('<span style="color:#9fef00">│</span>   <span class="t-dim">▸</span> Password Cracking, Privilege Escalation, AD Exploitation');aL('<span style="color:#9fef00">│</span>');aL('<span style="color:#9fef00">├──</span> <span style="color:#9fef00" class="t-bold">Tengu</span> <span class="t-dim">— Mini Pro Lab · 10h · 10 CPE</span>');aL('<span style="color:#9fef00">│</span>   <span class="t-dim">▸</span> AD Attacks, Pivoting, MSSQL & Kerberos Attacks, DPAPI');aL('<span style="color:#9fef00">│</span>');aL('<span style="color:#9fef00">├──</span> <span style="color:#9fef00" class="t-bold">P.O.O.</span> <span class="t-dim">— Mini Pro Lab · 10h · 10 CPE</span>');aL('<span style="color:#9fef00">│</span>   <span class="t-dim">▸</span> AD Enumeration, Lateral Movement, Web App Attacks');aL('<span style="color:#9fef00">│</span>');aL('<span style="color:#9fef00">└─[ Total: 60 CPE · 60 Hours ]</span>');aL('')},
+skills:function(){aL('');aL('<span class="t-purple t-bold">┌─[ Skill Matrix ]</span>');SKILLS.forEach(function(s){aL('<span class="t-purple">│</span>');aL('<span class="t-purple">├── <span class="t-bold">'+s.c+'</span></span>');s.i.forEach(function(it){aL('<span class="t-purple">│</span>   <span class="t-dim">▸</span> '+it)})});aL('<span class="t-purple">│</span>');aL('<span class="t-purple">└─[ Matrix loaded ]</span>');aL('')},
+tools:function(){aL('');aL('<span class="t-cyan t-bold">┌─[ Offensive Arsenal ]</span>');aL('<span class="t-cyan">│</span>');var r='';TOOLS.forEach(function(t,i){r+='<span class="t-white">'+t+'</span>';if(i<TOOLS.length-1)r+='<span class="t-dim"> · </span>';if((i+1)%4===0){aL('<span class="t-cyan">│</span>  '+r);r=''}});if(r)aL('<span class="t-cyan">│</span>  '+r);aL('<span class="t-cyan">│</span>');aL('<span class="t-cyan">└─[ '+TOOLS.length+' tools armed ]</span>');aL('')},
+contact:function(){aL('');aL('<span class="t-green t-bold">┌─[ Secure Channels ]</span>');aL('<span class="t-green">│</span>');aL('<span class="t-green">├──</span> <span class="t-dim">LinkedIn:</span>   <span class="t-cyan">linkedin.com/in/abdalrhman-alenezi</span>');aL('<span class="t-green">├──</span> <span class="t-dim">Instagram:</span>  <span class="t-purple">@barod_q80</span>');aL('<span class="t-green">├──</span> <span class="t-dim">HackerOne:</span>  <span class="t-white">hackerone.com/barodkw</span>');aL('<span class="t-green">│</span>');aL('<span class="t-green">└─[ Channels open ]</span>');aL('')},
+motto:function(){aL('');aL('<span class="t-red t-bold">"Hack the planet. Break the rules. Own the system."</span>');aL('<span class="t-dim">    — BAROD</span>');aL('')},
+scan:function(){aL('');var ports=[{p:21,s:'FTP',st:'closed'},{p:22,s:'SSH',st:'open'},{p:53,s:'DNS',st:'open'},{p:80,s:'HTTP',st:'open'},{p:88,s:'Kerberos',st:'open'},{p:135,s:'MSRPC',st:'open'},{p:389,s:'LDAP',st:'open'},{p:443,s:'HTTPS',st:'open'},{p:445,s:'SMB',st:'open'},{p:3389,s:'RDP',st:'filtered'},{p:5985,s:'WinRM',st:'open'},{p:8080,s:'HTTP-Proxy',st:'open'}];
+var ls=[{h:'<span class="t-dim">[*]</span> Starting Nmap 7.94SVN — https://nmap.org'},{h:'<span class="t-dim">[*]</span> Scanning 10.10.10.100 [65535 ports]...'},{h:''},{h:'<span class="t-cyan t-bold">PORT      STATE      SERVICE      VERSION</span>'},{h:'<span class="t-dim">──────────────────────────────────────────────</span>'}];
+ports.forEach(function(p){var sc=p.st==='open'?'t-green':p.st==='filtered'?'t-gold':'t-red';ls.push({h:'<span class="t-white">'+String(p.p).padEnd(10)+'</span><span class="'+sc+'">'+p.st.padEnd(11)+'</span><span class="t-dim">'+p.s+'</span>'})});
+ls.push({h:''});ls.push({h:'<span class="t-green t-bold">[+] Scan complete — '+ports.filter(function(p){return p.st==='open'}).length+'/'+ports.length+' ports open</span>'});ls.push({h:'<span class="t-dim">[*] OS Detection: Windows Server 2019 (Domain Controller)</span>'});ls.push({h:''});aLs(ls,100)},
+exploit:function(){aL('');aLs([{h:'<span class="t-dim">[*]</span> Loading module: <span class="t-cyan">exploit/windows/ad/kerberoast</span>'},{h:'<span class="t-dim">[*]</span> Target: DC01.corp.local (10.10.10.100)'},{h:'<span class="t-dim">[*]</span> Payload: <span class="t-purple">windows/x64/meterpreter/reverse_tcp</span>'},{h:'<span class="t-dim">[*]</span> LHOST: 10.10.14.7 | LPORT: 4444'},{h:''},{h:'<span class="t-gold">[!]</span> Sending exploit...'},{h:'<span class="t-gold">[!]</span> Kerberoasting SPN accounts...'},{h:'<span class="t-gold">[!]</span> Cracking TGS tickets...'},{h:'<span class="t-gold">[!]</span> Dumping NTDS.dit...'},{h:''},{h:'<span class="t-green t-bold">[+] ═══ SUCCESS ═══</span>'},{h:'<span class="t-green">[+] Meterpreter session 1 opened (10.10.14.7:4444 -> 10.10.10.100:49152)</span>'},{h:'<span class="t-green">[+] Got NT AUTHORITY\\SYSTEM on DC01</span>'},{h:'<span class="t-green">[+] Domain Admin: <span class="t-gold t-bold">ACHIEVED</span></span>'},{h:''},{h:'<span class="t-red t-bold">meterpreter > </span><span class="t-white">hashdump</span>'},{h:'<span class="t-dim">Administrator:500:aad3b435b51404ee:e02bc503339d51f71d913b...</span>'},{h:'<span class="t-dim">krbtgt:502:aad3b435b51404ee:f3bc61e97fb14d1c3......</span>'},{h:''},{h:'<span class="t-red t-bold">🎯 Target compromised. Full domain takeover.</span>'},{h:''}],130)},
+hack:function(){aL('');aLs([{h:'<span class="t-dim">[*]</span> Target: https://app.target.com'},{h:'<span class="t-dim">[*]</span> Running ffuf directory scan...'},{h:'<span class="t-green">[+]</span> Found: /api/v1/admin <span class="t-gold">[403]</span>'},{h:'<span class="t-green">[+]</span> Found: /api/v1/users <span class="t-green">[200]</span>'},{h:'<span class="t-green">[+]</span> Found: /api/internal/debug <span class="t-red">[500]</span>'},{h:''},{h:'<span class="t-gold">[!]</span> Testing IDOR on /api/v1/users/FUZZ...'},{h:'<span class="t-green">[+]</span> IDOR confirmed — user data exposed'},{h:'<span class="t-gold">[!]</span> Testing SQLi on search parameter...'},{h:'<span class="t-green">[+]</span> Boolean-based blind SQLi confirmed!'},{h:'<span class="t-gold">[!]</span> Extracting database via sqlmap...'},{h:''},{h:'<span class="t-green t-bold">[+] Database: production_db</span>'},{h:'<span class="t-green">[+] Tables: users, sessions, api_keys, payments</span>'},{h:'<span class="t-green">[+] Extracted 15,247 user records</span>'},{h:''},{h:'<span class="t-red t-bold">💀 Web app compromised. Report filed.</span>'},{h:''}],120)},
+matrix:function(){aL('');var ch='01アイウエオカキクケコサシスセソ';for(var i=0;i<10;i++){var r='';for(var j=0;j<55;j++)r+=ch[Math.floor(Math.random()*ch.length)];aL('<span class="t-green" style="opacity:'+(0.2+Math.random()*0.8)+'">'+r+'</span>')}aL('');aL('<span class="t-green t-bold">Follow the white rabbit, BAROD...</span>');aL('<span class="t-green">The Matrix has you...</span>');aL('')},
+neofetch:function(){aL('');aL('<span class="t-red t-bold">        ▄▄▄▄▄▄▄</span>       <span class="t-red t-bold">barod</span><span class="t-dim">@</span><span class="t-cyan">redteam</span>');aL('<span class="t-red t-bold">     ▄▀░░░░░░░░▀▄</span>    <span class="t-dim">──────────────────</span>');aL('<span class="t-red t-bold">    █░░░░░░░░░░░░█</span>   <span class="t-red">OS:</span>       <span class="t-white">Kali Linux 2024.4</span>');aL('<span class="t-red t-bold">   █░░░░░░░░░░░░░█</span>  <span class="t-red">Host:</span>     <span class="t-white">Red Team Ops</span>');aL('<span class="t-red t-bold">   █░░░▀░░░░░▀░░░█</span>  <span class="t-red">Kernel:</span>   <span class="t-white">6.8.0-kali-amd64</span>');aL('<span class="t-red t-bold">   █░░░░░░░░░░░░░█</span>  <span class="t-red">Shell:</span>    <span class="t-white">zsh 5.9</span>');aL('<span class="t-red t-bold">    █░░░░▄▄░░░░░█</span>   <span class="t-red">Certs:</span>    <span class="t-gold t-bold">7 + 3 HTB Labs</span>');aL('<span class="t-red t-bold">     ▀▄░░░░░░░▄▀</span>    <span class="t-red">Arsenal:</span>  <span class="t-cyan">'+TOOLS.length+' tools</span>');aL('<span class="t-red t-bold">        ▀▀▀▀▀</span>         <span class="t-red">Status:</span>   <span class="t-green t-bold">● HACKING</span>');aL('                      <span class="t-red">Uptime:</span>   <span class="t-white">24/7/365</span>');aL('');aL('                      <span class="t-red">█</span><span class="t-gold">█</span><span class="t-green">█</span><span class="t-cyan">█</span><span class="t-purple">█</span><span class="t-white">█</span><span class="t-dim">█</span>');aL('')},
+history:function(){aL('');if(hist.length===0){aL('<span class="t-dim">No commands in history.</span>')}else{hist.forEach(function(c,i){aL('<span class="t-dim">'+String(i+1).padStart(4)+'</span>  '+c)})}aL('')},
+date:function(){aL('');aL('<span class="t-white">'+new Date().toString()+'</span>');aL('')},
+clear:function(){out.textContent=''}
+};
+inp.addEventListener('keydown',function(e){if(e.key==='Enter'){var c=inp.value.trim().toLowerCase();if(!c)return;hist.push(c);hI=hist.length;pr(inp.value.trim());inp.value='';if(cmds[c])cmds[c]();else if(c==='sudo'||c.startsWith('sudo ')){aL('<span class="t-red t-bold">[sudo] You already have root. 😈</span>');aL('')}else if(c==='exit'||c==='quit'){aL('<span class="t-red">Nice try. There is no escape. 🔒</span>');aL('')}else if(c==='ls'){aL('<span class="t-cyan">certs/</span>  <span class="t-cyan">tools/</span>  <span class="t-cyan">exploits/</span>  <span class="t-green">profile.md</span>  <span class="t-green">channels.txt</span>  <span class="t-dim">.secrets</span>');aL('')}else if(c==='cat .secrets'){aL('<span class="t-gold t-bold">🔐 Access Denied. Some secrets stay buried.</span>');aL('')}else if(c==='pwd'){aL('/home/barod/redteam');aL('')}else if(c==='uname'||c==='uname -a'){aL('Linux redteam 6.8.0-kali-amd64 #1 SMP x86_64 GNU/Linux');aL('')}else if(c==='id'){aL('uid=0(root) gid=0(root) groups=0(root),27(sudo),1337(elite)');aL('')}else{aL('<span class="t-red">bash: '+c+': command not found.</span> Type <span class="t-gold">help</span> for available commands.');aL('')}}
+else if(e.key==='ArrowUp'){if(hI>0){hI--;inp.value=hist[hI]}e.preventDefault()}
+else if(e.key==='ArrowDown'){if(hI<hist.length-1){hI++;inp.value=hist[hI]}else{hI=hist.length;inp.value=''}e.preventDefault()}
+else if(e.key==='Tab'){e.preventDefault();var v=inp.value.trim().toLowerCase();var all=Object.keys(cmds).concat(['sudo','exit','ls','pwd','uname','id','cat .secrets']);var m=all.filter(function(c){return c.startsWith(v)});if(m.length===1)inp.value=m[0]}});
+document.addEventListener('click',function(e){if(!e.target.closest('#terminal .term'))return;inp.focus()});
+}();
+
+/* ═══ 3D TILT ON CARDS ═══ */
+document.querySelectorAll('.stat-card,.cert-card,.lab-card').forEach(function(el){
+  el.addEventListener('mousemove',function(e){var r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
+  el.style.transform='perspective(600px) rotateY('+x*8+'deg) rotateX('+(-y*8)+'deg) translateY(-6px)'});
+  el.addEventListener('mouseleave',function(){el.style.transform=''})});
+</script>
+</body>
+</html>
