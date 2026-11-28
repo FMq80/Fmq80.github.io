@@ -255,13 +255,64 @@ footer .heart{color:var(--red);display:inline-block;animation:heartbeat 1.5s eas
 .reveal{opacity:0;transform:translateY(35px);transition:opacity .8s cubic-bezier(.22,1,.36,1),transform .8s cubic-bezier(.22,1,.36,1)}.reveal.on{opacity:1;transform:none}
 
 /* ═══ RESPONSIVE ═══ */
-@media(max-width:900px){.hero-name{letter-spacing:-1px}.about-grid{grid-template-columns:1fr;gap:1.5rem}.float-badges{display:none}}
+/* ═══ RESPONSIVE — TABLET ═══ */
+@media(max-width:900px){
+  .hero-name{letter-spacing:-1px}
+  .about-grid{grid-template-columns:1fr;gap:1.5rem}
+  .float-badges{display:none}
+  .labs-grid{grid-template-columns:1fr 1fr}
+  .stats-grid{grid-template-columns:1fr 1fr}
+  .timeline{padding-left:2.5rem}
+}
+/* ═══ RESPONSIVE — MOBILE ═══ */
 @media(max-width:768px){
   .nav-links{position:fixed;inset:0;background:rgba(2,0,16,.98);flex-direction:column;align-items:center;justify-content:center;gap:2.5rem;transform:translateX(100%);transition:.45s;z-index:999}
   .nav-links.open{transform:translateX(0)}.nav-links a{font-size:1rem}.nav-btn{display:flex}
-  .certs-grid{grid-template-columns:1fr}section{padding:4.5rem 4%}.hero-socials{justify-content:center}
-  .term-body{padding:1rem}.term-output{padding:.6rem .8rem}.term-input-row{padding:.3rem .8rem .6rem}
+  .certs-grid{grid-template-columns:1fr}.labs-grid{grid-template-columns:1fr}
+  section{padding:4.5rem 4%}.hero-socials{justify-content:center;flex-wrap:wrap}
+  .term-body{padding:1rem}.term-output{padding:.6rem .8rem;max-height:300px;font-size:.7rem}
+  .term-input-row{padding:.3rem .8rem .6rem;font-size:.7rem}
+  #termInput{font-size:.7rem}
   .hero-actions{flex-direction:column;align-items:center}
+  .hero-name{font-size:clamp(2.5rem,12vw,4rem)}
+  .hero-sub{font-size:.75rem}
+  .hero-typing{font-size:.68rem}
+  .sec-title{font-size:clamp(1.5rem,6vw,2.2rem)}
+  .contact-row{padding:.7rem .9rem}
+  .contact-handle{font-size:.58rem;word-break:break-all}
+  .contact-name{font-size:.78rem}
+  .contact-ico{width:34px;height:34px}
+  .stat-num{font-size:1.6rem}
+  .stat-label{font-size:.5rem}
+  .cert-name{font-size:.9rem}
+  .cert-full{font-size:.72rem}
+  .lab-name{font-size:.95rem}
+  .lab-type{font-size:.55rem}
+  .lab-badge{font-size:.5rem}
+  .lab-area{font-size:.45rem}
+  .help-hint{font-size:.5rem}
+  .tl-content{padding:1rem}
+  .tl-title{font-size:.82rem}
+  .tl-desc{font-size:.72rem}
+  footer p{font-size:.5rem}
+}
+/* ═══ RESPONSIVE — SMALL MOBILE ═══ */
+@media(max-width:400px){
+  section{padding:3.5rem 3%}
+  nav{padding:.8rem 3%}
+  .hero-name{font-size:clamp(2rem,11vw,3rem);letter-spacing:-1px}
+  .hero-tag{font-size:.55rem;padding:.3rem 1rem;letter-spacing:2px}
+  .hero-btn{padding:.6rem 1.2rem;font-size:.65rem}
+  .hero-soc{width:36px;height:36px}
+  .stats-grid{grid-template-columns:1fr 1fr;gap:.5rem}
+  .stat-card{padding:1rem .5rem}
+  .stat-num{font-size:1.3rem}
+  .cert-card{padding:1.1rem}
+  .lab-card{padding:1.1rem}
+  .contact-card h3{font-size:1.2rem}
+  .term-output{max-height:250px}
+  .pre-logo{font-size:clamp(1.5rem,8vw,2.5rem);letter-spacing:4px}
+  .pre-bar{width:200px}
 }
 </style>
 </head>
@@ -543,6 +594,11 @@ footer .heart{color:var(--red);display:inline-block;animation:heartbeat 1.5s eas
             <a href="https://hackerone.com/barodkw" target="_blank" rel="noopener" class="contact-row" style="--sc:#494649">
               <div class="contact-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="#494649"><path d="M7 2v20l5-5 5 5V2z"/></svg></div>
               <div><div class="contact-name">HackerOne</div><div class="contact-handle">@barodkw</div></div>
+              <svg class="contact-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </a>
+            <a href="mailto:Alsaliliq8@hotmail.com" class="contact-row" style="--sc:#ff2d55">
+              <div class="contact-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ff2d55" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></div>
+              <div><div class="contact-name">Email</div><div class="contact-handle">Alsaliliq8@hotmail.com</div></div>
               <svg class="contact-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
             </a>
           </div>
